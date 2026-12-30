@@ -17,7 +17,8 @@ concurrency:
 jobs:
   test:
     name: Backend tests (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    # actions/python-versions 尚未为 Ubuntu 26.04 提供 Python 3.9；固定在 24.04 跑旧版本。
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
