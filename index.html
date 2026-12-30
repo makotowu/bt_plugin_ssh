@@ -1,0 +1,178 @@
+<!-- AUTO DARK THEME --->
+<!-- SSH 管理中心 · 宝塔插件入口（片段，由面板载入 layer） -->
+<div id="ssh-center-app" class="sc-boot" role="region" aria-label="SSH 管理中心" aria-busy="true">
+    <style>
+        #ssh-center-app.sc-boot { display: flex; align-items: center; justify-content: center; background: #ffffff; font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; color: #303133; }
+        #ssh-center-app.sc-boot .sc-boot-card { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 420px; padding: 28px; }
+        #ssh-center-app.sc-boot .sc-boot-mark { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #e9f6eb; color: #20a53a; }
+        #ssh-center-app.sc-boot .sc-boot-title { margin-top: 12px; font-size: 14px; font-weight: 600; }
+        #ssh-center-app.sc-boot .sc-boot-text { margin-top: 5px; font-size: 12px; line-height: 1.7; color: #909399; white-space: pre-line; }
+        #ssh-center-app.sc-boot .sc-boot-spinner { margin-top: 14px; width: 18px; height: 18px; border: 2px solid #20a53a; border-right-color: transparent; border-radius: 50%; animation: sc-boot-spin .75s linear infinite; }
+        #ssh-center-app.sc-boot.is-error .sc-boot-spinner { display: none; }
+        @keyframes sc-boot-spin { to { transform: rotate(360deg); } }
+    </style>
+    <div class="sc-boot-card">
+        <div class="sc-boot-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
+        </div>
+        <div class="sc-boot-title">SSH 管理中心</div>
+        <div class="sc-boot-text" id="sc-boot-text">正在加载插件…</div>
+        <div class="sc-boot-spinner" aria-hidden="true"></div>
+    </div>
+</div>
+
+<script>
+/* [ssh_center] 计算插件根路径，加载宝塔面板样式 + 官方示例的 theme-follow 主题跟随模块，再加载插件自己的样式与脚本。 */
+(function () {
+    'use strict';
+    var VERSION = '1.0.0';
+    var BASE = '/ssh_center';
+    var PANEL = '';
+    try {
+        var path = window.location.pathname || '';
+        var marker = '/ssh_center';
+        var idx = path.indexOf(marker);
+        if (idx >= 0) {
+            BASE = path.slice(0, idx + marker.length).replace(/\/+$/, '') || '/ssh_center';
+            PANEL = path.slice(0, idx).replace(/\/+$/, '');
+        } else if (/\/plugin\/?$/.test(path)) {
+            PANEL = path.replace(/\/plugin\/?$/, '');
+        }
+    } catch (e) { /* 保留默认前缀 */ }
+    window.__SSH_CENTER_BASE__ = BASE;
+    window.__SSH_CENTER_API__ = PANEL + '/plugin?action=a&name=ssh_center&s=api';
+    window.__SSH_CENTER_VERSION__ = VERSION;
+
+    function withVersion(resource) {
+        return BASE + resource + (resource.indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(VERSION);
+    }
+    function bootText(text) {
+        var target = document.getElementById('sc-boot-text');
+        if (target) target.textContent = text;
+    }
+    /* 宝塔 layer 的内容区高度可能是 auto：给根节点兜底高度，避免绝对定位的应用区域高度塌成 0。 */
+    function ensureRootHeight(root) {
+        if (!root) return;
+        try {
+            var rect = root.getBoundingClientRect();
+            if (rect.height >= 260) return;
+            var viewport = window.innerHeight || document.documentElement.clientHeight || 800;
+            var fallback = Math.max(480, Math.min(860, viewport - 120));
+            root.style.height = fallback + 'px';
+            root.style.minHeight = fallback + 'px';
+        } catch (e) { /* 保留面板自身尺寸 */ }
+    }
+    function fail(message) {
+        var root = document.getElementById('ssh-center-app');
+        if (!root) return;
+        root.classList.add('is-error');
+        root.setAttribute('aria-busy', 'false');
+        bootText(message + '\n请刷新重试；若仍失败，请到宝塔面板确认插件文件权限，或重新导入插件包。');
+    }
+    function addCss(href) {
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.setAttribute('data-ssh-center', 'style');
+        document.head.appendChild(link);
+    }
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = src;
+            script.async = false;
+            script.setAttribute('data-ssh-center', 'script');
+            script.onload = function () { resolve(); };
+            script.onerror = function () { reject(new Error(src)); };
+            document.head.appendChild(script);
+        });
+    }
+
+    var scripts = [
+        '/static/js/theme-follow.js',
+        '/static/js/core.js',
+        '/static/js/overview.js',
+        '/static/js/accounts.js',
+        '/static/js/logs.js',
+        '/static/js/audit.js',
+        '/static/js/app.js'
+    ];
+
+    /* 顺序很重要：面板 style.css 提供 --el-* 变量，theme-follow.css 提供 --btp-*，最后才是插件覆盖层。 */
+    addCss(PANEL + '/static/css/style.css');
+    addCss(withVersion('/static/css/theme-follow.css'));
+    addCss(withVersion('/static/css/app.css'));
+    addCss(withVersion('/static/css/bt-panel.css'));
+    var chain = Promise.resolve();
+    scripts.forEach(function (resource) {
+        chain = chain.then(function () { return loadScript(withVersion(resource)); });
+    });
+    chain.then(function () {
+        if (!window.SSHC || !window.SSHC.app || typeof window.SSHC.app.init !== 'function') {
+            throw new Error('控制台初始化失败');
+        }
+        var root = document.getElementById('ssh-center-app');
+        ensureRootHeight(root);
+        window.SSHC.app.init(root);
+        window.setTimeout(function () { ensureRootHeight(document.getElementById('ssh-center-app')); }, 120);
+    }).catch(function (error) {
+        var detail = error && error.message ? String(error.message) : '';
+        fail('控制台资源加载失败' + (detail ? '（' + detail + '）' : '') + '。');
+    });
+})();
+</script>
+
+<script>
+/* [ssh_center] 适配面板 layer：识别插件所在的 layer 并加尺寸类；实际宽高/滚动由 bt-panel.css 负责，避免与面板 success 回调互相覆盖。 */
+(function () {
+    'use strict';
+    var TRIES = 80;
+    var tried = 0;
+    var timer = null;
+
+    function fit() {
+        tried += 1;
+        try {
+            if (!window.jQuery) return false;
+            var $ = window.jQuery;
+            /* 只处理包含本插件根节点的 layer，避免给面板其他弹层加尺寸类。 */
+            var $page = $('.layui-layer-page').filter(function () {
+                return $(this).find('#ssh-center-app').length > 0;
+            }).last();
+            if (!$page.length) return false;
+            $page.addClass('ssh-center-layer-page');
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function start() {
+        if (fit()) return;
+        timer = setInterval(function () {
+            if (fit() || tried >= TRIES) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }, 150);
+    }
+
+    if (window.jQuery) start();
+    else {
+        var bootTimer = setInterval(function () {
+            if (window.jQuery) {
+                clearInterval(bootTimer);
+                start();
+            }
+        }, 150);
+    }
+
+    function refit() {
+        if (window.jQuery && jQuery('.ssh-center-layer-page').length) fit();
+    }
+    window.addEventListener('resize', refit);
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+        window.visualViewport.addEventListener('resize', refit);
+    }
+})();
+</script>

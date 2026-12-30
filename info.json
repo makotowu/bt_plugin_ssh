@@ -1,0 +1,12 @@
+{
+  "name": "ssh_center",
+  "title": "SSH 管理中心",
+  "ps": "宝塔Linux面板的SSH账号与登录审计插件：管理本地账号、公钥与登录Shell，查看并导出SSH登录日志，不改动sshd_config。",
+  "versions": "1.0.0",
+  "checks": "/www/server/panel/plugin/ssh_center",
+  "author": "makotowu",
+  "home": "https://github.com/makotowu/bt_plugin_ssh",
+  "type": "系统工具",
+  "tip": "lib",
+  "shell": "install.sh"
+}

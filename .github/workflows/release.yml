@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate tag, version and changelog
+        id: version
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          python - "$VERSION" <<'PY'
+          import json, re, sys
+          sys.path.insert(0, "tools")
+          import release_notes
+          version = sys.argv[1]
+          if not re.match(r"^\d+\.\d+\.\d+(?:[-.+][0-9A-Za-z.-]+)?$", version):
+              raise SystemExit("invalid tag version: %r" % version)
+          info = json.load(open("info.json", encoding="utf-8"))
+          init_text = open("sshcenter/__init__.py", encoding="utf-8").read()
+          html_text = open("index.html", encoding="utf-8").read()
+          mock_text = open("tests/ui/mock-backend.mjs", encoding="utf-8").read()
+          found = {
+              "info.json": str(info.get("versions") or ""),
+              "sshcenter/__init__.py": (re.search(r'__version__\s*=\s*"([^"]+)"', init_text) or [None, ""])[1],
+              "index.html": (re.search(r"var VERSION = '([^']+)'", html_text) or [None, ""])[1],
+              "tests/ui/mock-backend.mjs": (re.search(r"version: '([^']+)'", mock_text) or [None, ""])[1],
+          }
+          for name, value in found.items():
+              if value != version:
+                  raise SystemExit("%s version %r does not match tag version %r" % (name, value, version))
+          changelog = open("CHANGELOG.md", encoding="utf-8").read()
+          release_notes.extract_changelog_section(changelog, version)
+          print("version, metadata and CHANGELOG validated:", version)
+          PY
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests and syntax checks
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests/python -p "test_*.py" -v
+          python -m compileall -q sshcenter ssh_center_main.py tools tests/python
+          for f in static/js/*.js tests/ui/*.mjs; do node --check "$f"; done
+          bash -n install.sh
+
+      - name: Build release artifacts
+        run: python tools/build.py
+
+      - name: Generate release notes from CHANGELOG and contributors
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python tools/release_notes.py \
+            --version "${{ steps.version.outputs.version }}" \
+            --tag "$GITHUB_REF_NAME" \
+            --output release-notes.md
+          echo "----- release-notes.md -----"
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/ssh_center-${VERSION}.zip" \
+            "dist/ssh_center-${VERSION}.zip.sha256" \
+            --title "SSH 管理中心 v${VERSION}" \
+            --notes-file release-notes.md \
+            --verify-tag

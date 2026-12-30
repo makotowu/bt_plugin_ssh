@@ -1,0 +1,183 @@
+/*!
+ * 宝塔面板主题跟随 CSS 约定  theme-follow.css  v1.0
+ * -------------------------------------------------------------
+ * 配合 static/js/theme-follow.js 使用。该 JS 会在插件页面 <html> 上注册以下变量:
+ *
+ *   主题色(跟随面板当前实际生效的主题色,含用户自定义):
+ *     --btp-primary              = 主题色
+ *     --btp-primary-dark-2       = 深色变体
+ *     --btp-primary-light-3/5/7/8/9 = 浅色变体
+ *   圆角(跟随面板 设置-界面 的圆角档位):
+ *     --btp-radius-small / base / medium / large / extra-large / round / extra-round / circle
+ *
+ * 深色模式: 面板会把 <html> 加上 .dark 类,插件样式直接用 html.dark 覆盖即可。
+ *
+ * 面板自身提供的 CSS 变量(可直接用,但背景/文字类变量在浅色模式未定义,务必带 fallback):
+ *   var(--el-bg-color, #fff)             页面背景
+ *   var(--el-fill-color-light, #f5f7fa)  卡片/表单背景
+ *   var(--el-border-color, #dcdfe6)      边框
+ *   var(--el-text-color-primary, #303133) 主文字
+ *   var(--el-text-color-regular, #606266) 常规文字
+ *   var(--el-text-color-secondary, #909399) 次要文字
+ *
+ * 下面是一些可直接复制使用的写法与样式,按需增删。
+ */
+
+/* ---------- 通用卡片:自动跟随深色 + 圆角 ---------- */
+.btp-card {
+    background: var(--el-fill-color-light, #f5f7fa);
+    border: 1px solid var(--el-border-color, #dcdfe6);
+    border-radius: var(--btp-radius-base, 4px);
+    color: var(--el-text-color-primary, #303133);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+
+/* ---------- 主题色主色块 ---------- */
+.btp-primary-block {
+    background: var(--btp-primary, #20a53a);
+    color: #fff;
+    border-radius: var(--btp-radius-base, 4px);
+    padding: 12px 14px;
+}
+
+/* ---------- 主题色明暗色板(直接使用 --btp-primary-* 系列) ---------- */
+.btp-swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.btp-swatch {
+    width: 62px;
+    height: 52px;
+    border-radius: var(--btp-radius-base, 4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #fff;
+    text-align: center;
+    line-height: 13px;
+    word-break: break-all;
+}
+.btp-swatch.dark-text { color: #303133; } /* 浅色块用深色字 */
+.sw-primary { background: var(--btp-primary, #20a53a); }
+.sw-dark2   { background: var(--btp-primary-dark-2, #16943b); }
+.sw-light3  { background: var(--btp-primary-light-3, #63c075); }
+.sw-light5  { background: var(--btp-primary-light-5, #90d29d); }
+.sw-light7  { background: var(--btp-primary-light-7, #bce4c4); }
+.sw-light8  { background: var(--btp-primary-light-8, #d2edd8); }
+.sw-light9  { background: var(--btp-primary-light-9, #e9f6eb); }
+
+/* ---------- 圆角演示盒(跟随面板圆角档位) ---------- */
+.btp-radius-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btp-radius-box {
+    flex: 1;
+    min-width: 80px;
+    background: var(--el-fill-color, #f5f7fa);
+    border: 1px solid var(--el-border-color, #dcdfe6);
+    padding: 18px 6px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--el-text-color-regular, #606266);
+}
+.r-small { border-radius: var(--btp-radius-small, 2px); }
+.r-base  { border-radius: var(--btp-radius-base, 4px); }
+.r-medium { border-radius: var(--btp-radius-medium, 6px); }
+.r-large { border-radius: var(--btp-radius-large, 8px); }
+.r-xl    { border-radius: var(--btp-radius-extra-large, 12px); }
+.r-circle { border-radius: var(--btp-radius-circle, 50%); }
+
+/* ---------- 自定义颜色:浅色默认 + 深色 html.dark 覆盖 ---------- */
+.btp-custom {
+    padding: 12px 14px;
+    border-radius: var(--btp-radius-base, 4px);
+    background: #f4f6f8;
+    color: #303133;
+    border: 1px dashed #c0c4cc;
+}
+html.dark .btp-custom {
+    background: #1d1e1f;
+    color: #cfd3dc;
+    border-color: #565758;
+}
+
+/* ---------- 内联 code 跟随主题色 ---------- */
+.btp-code {
+    background: var(--el-fill-color, #f5f7fa);
+    color: var(--btp-primary, #20a53a);
+    padding: 0 4px;
+    border-radius: var(--btp-radius-small, 4px);
+}
+
+/* ==========================================================================
+ * 经典组件深色/主题适配
+ * 面板 base.css 中的经典组件(.btn/.bt-input-text/.table/.page/菜单等)硬编码了浅色值,
+ * 没有深色覆盖。以下规则让它们跟随面板主题(深色 + 自定义主题色),与面板风格保持一致。
+ * 说明:本文件在插件页内引入,优先级高于面板 base.css,可直接覆盖同名类。
+ * ========================================================================== */
+
+/* --- 按钮:仅默认色需要适配,彩色按钮(绿/蓝/灰)深浅色通用 --- */
+.btn-default {
+    color: var(--el-text-color-primary, #555);
+    background-color: var(--el-bg-color, #fff);
+    border-color: var(--el-border-color, #ccc);
+}
+.btn-btlink { color: var(--btp-primary, #20a53a); }
+html.dark .btn-default {
+    color: #E5EAF3;
+    background-color: #141414;
+    border-color: #4C4D4F;
+}
+html.dark .btn-default:hover { background-color: #1d1e1f; }
+
+/* --- 输入框 / 文本域 / 下拉 --- */
+.bt-input-text,
+.bt-input-textarea,
+select {
+    background: var(--el-bg-color, #fff);
+    color: var(--el-text-color-primary, #333);
+    border-color: var(--el-border-color, #ccc);
+}
+html.dark .bt-input-text,
+html.dark .bt-input-textarea,
+html.dark select {
+    background: #141414;
+    color: #E5EAF3;
+    border-color: #4C4D4F;
+}
+.bt-input-text:focus,
+.bt-input-text:active,
+.bt-input-textarea:focus,
+.bt-input-textarea:active {
+    border-color: var(--btp-primary, #66afe9);
+    box-shadow: 0 0 8px rgba(32, 165, 58, 0.25);
+}
+
+/* --- 表格 --- */
+.table { color: var(--el-text-color-primary, #333); }
+.table>thead>tr>th { color: var(--el-text-color-primary, #333); }
+html.dark .table-bordered,
+html.dark .table-bordered>thead>tr>th,
+html.dark .table-bordered>tbody>tr>td {
+    border-color: #4C4D4F;
+    color: #CFD3DC;
+}
+html.dark .table>thead>tr>th { background-color: #1d1e1f; }
+html.dark .table-hover>tbody>tr:hover { background-color: #262727; }
+
+/* --- 分页 --- */
+.page span, .page a { color: var(--el-text-color-primary, #333); }
+html.dark .page span, html.dark .page a {
+    border-color: #4C4D4F;
+    color: #CFD3DC;
+}
+html.dark .page a:hover { color: var(--btp-primary, #20a53a); border-color: var(--btp-primary, #20a53a); }
+
+/* --- 侧边菜单(bt-w-menu 经典布局) --- */
+html.dark .bt-w-menu { background-color: #1d1e1f; }
+html.dark .bt-w-menu p { color: #CFD3DC; }
+html.dark .bt-w-menu p.bgw,
+html.dark .bgw { background-color: #262727; }
+
+/* --- 提示框(.alert) --- */
+html.dark .alert-success { background: #1d3d22; color: #7bd88f; border-color: #2b5a34; }
+html.dark .alert { color: #CFD3DC; }
+
